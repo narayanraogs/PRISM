@@ -252,6 +252,69 @@ func (q *Queries) getDistinctConvertersFromResultDB(ctx context.Context) ([]stri
 	return items, nil
 }
 
+const getLatestResult = `-- name: getLatestResult :one
+Select TestID, SatName, TestPhase, TestType, TestCategory, ConfigName, Date, Time, Remark, Report, FilePath, CSVFilePath FROM "Results"
+Order by "TestID" Desc Limit 1
+`
+
+func (q *Queries) getLatestResult(ctx context.Context) (Result, error) {
+	row := q.db.QueryRowContext(ctx, getLatestResult)
+	var i Result
+	err := row.Scan(
+		&i.TestID,
+		&i.SatName,
+		&i.TestPhase,
+		&i.TestType,
+		&i.TestCategory,
+		&i.ConfigName,
+		&i.Date,
+		&i.Time,
+		&i.Remark,
+		&i.Report,
+		&i.FilePath,
+		&i.CSVFilePath,
+	)
+	return i, err
+}
+
+const getLatestResultForTest = `-- name: getLatestResultForTest :one
+Select TestID, SatName, TestPhase, TestType, TestCategory, ConfigName, Date, Time, Remark, Report, FilePath, CSVFilePath FROM "Results"
+WHERE "ConfigName" = ? AND "TestType" = ? AND ("TestCategory" = ? OR ("TestCategory" IS NULL AND ? = ''))
+Order by "TestID" Desc Limit 1
+`
+
+type getLatestResultForTestParams struct {
+	ConfigName   string
+	TestType     string
+	TestCategory sql.NullString
+	Column4      interface{}
+}
+
+func (q *Queries) getLatestResultForTest(ctx context.Context, arg getLatestResultForTestParams) (Result, error) {
+	row := q.db.QueryRowContext(ctx, getLatestResultForTest,
+		arg.ConfigName,
+		arg.TestType,
+		arg.TestCategory,
+		arg.Column4,
+	)
+	var i Result
+	err := row.Scan(
+		&i.TestID,
+		&i.SatName,
+		&i.TestPhase,
+		&i.TestType,
+		&i.TestCategory,
+		&i.ConfigName,
+		&i.Date,
+		&i.Time,
+		&i.Remark,
+		&i.Report,
+		&i.FilePath,
+		&i.CSVFilePath,
+	)
+	return i, err
+}
+
 const getMeasuredTSMInternalLoss = `-- name: getMeasuredTSMInternalLoss :one
 Select "PathMnemonic","MeasuredLosses" from "TSMInternalLoss"
 where "InputPort" = ? and "OutputPort" = ?
@@ -324,6 +387,31 @@ func (q *Queries) getPMReference(ctx context.Context) (string, error) {
 	var Loss string
 	err := row.Scan(&Loss)
 	return Loss, err
+}
+
+const getResultByID = `-- name: getResultByID :one
+Select TestID, SatName, TestPhase, TestType, TestCategory, ConfigName, Date, Time, Remark, Report, FilePath, CSVFilePath FROM "Results"
+WHERE "TestID" = ?
+`
+
+func (q *Queries) getResultByID(ctx context.Context, testid int64) (Result, error) {
+	row := q.db.QueryRowContext(ctx, getResultByID, testid)
+	var i Result
+	err := row.Scan(
+		&i.TestID,
+		&i.SatName,
+		&i.TestPhase,
+		&i.TestType,
+		&i.TestCategory,
+		&i.ConfigName,
+		&i.Date,
+		&i.Time,
+		&i.Remark,
+		&i.Report,
+		&i.FilePath,
+		&i.CSVFilePath,
+	)
+	return i, err
 }
 
 const getResults = `-- name: getResults :many

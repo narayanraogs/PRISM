@@ -7,6 +7,126 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 // Using conditional import would be better if multi-platform, but this is a web project.
 import 'package:web/web.dart' as web;
 
+class RemoteStagedParams {
+  final String configuration;
+  final String testType;
+  final String testCategory;
+  final String remark;
+  final double power;
+  final bool doppler;
+  final bool fastUplink;
+  final String tsm;
+  final String tsmPath;
+  final int attnNo;
+  final double attnValue;
+  final String sa;
+  final String vsa;
+  final String profile;
+
+  const RemoteStagedParams({
+    this.configuration = '',
+    this.testType = '',
+    this.testCategory = '',
+    this.remark = '',
+    this.power = -90.0,
+    this.doppler = false,
+    this.fastUplink = false,
+    this.tsm = '',
+    this.tsmPath = '',
+    this.attnNo = 1,
+    this.attnValue = 0.0,
+    this.sa = '',
+    this.vsa = '',
+    this.profile = 'Screenshot',
+  });
+
+  factory RemoteStagedParams.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const RemoteStagedParams();
+    return RemoteStagedParams(
+      configuration: json['configuration'] ?? '',
+      testType: json['test_type'] ?? '',
+      testCategory: json['test_category'] ?? '',
+      remark: json['remark'] ?? '',
+      power: (json['power'] as num?)?.toDouble() ?? -90.0,
+      doppler: json['doppler'] == true,
+      fastUplink: json['fast_uplink'] == true,
+      tsm: json['tsm'] ?? '',
+      tsmPath: json['tsm_path'] ?? '',
+      attnNo: (json['attn_no'] as num?)?.toInt() ?? 1,
+      attnValue: (json['attn_value'] as num?)?.toDouble() ?? 0.0,
+      sa: json['sa'] ?? '',
+      vsa: json['vsa'] ?? '',
+      profile: json['profile'] ?? 'Screenshot',
+    );
+  }
+}
+
+class RemoteUIState {
+  final bool connected;
+  final String clientIP;
+  final String state;
+  final String activeAction;
+  final String sessionID;
+  final int testID;
+  final String phase;
+  final int disconnectGraceSec;
+  final int graceRemainingSec;
+  final RemoteStagedParams stagedParams;
+  final TestProgressResponse? progress;
+  final Map<String, dynamic>? lastResult;
+  final String lastError;
+  final int elapsedMS;
+
+  const RemoteUIState({
+    this.connected = false,
+    this.clientIP = '',
+    this.state = 'IDLE',
+    this.activeAction = '',
+    this.sessionID = '',
+    this.testID = 0,
+    this.phase = 'IDLE',
+    this.disconnectGraceSec = 30,
+    this.graceRemainingSec = 0,
+    this.stagedParams = const RemoteStagedParams(),
+    this.progress,
+    this.lastResult,
+    this.lastError = '',
+    this.elapsedMS = 0,
+  });
+
+  factory RemoteUIState.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const RemoteUIState();
+    return RemoteUIState(
+      connected: json['connected'] == true,
+      clientIP: json['client_ip'] ?? '',
+      state: json['state'] ?? 'IDLE',
+      activeAction: json['active_action'] ?? '',
+      sessionID: json['session_id'] ?? '',
+      testID: (json['test_id'] as num?)?.toInt() ?? 0,
+      phase: json['phase'] ?? 'IDLE',
+      disconnectGraceSec: (json['disconnect_grace_sec'] as num?)?.toInt() ?? 30,
+      graceRemainingSec: (json['grace_remaining_sec'] as num?)?.toInt() ?? 0,
+      stagedParams: RemoteStagedParams.fromJson(
+        json['staged_params'] is Map
+            ? Map<String, dynamic>.from(json['staged_params'] as Map)
+            : null,
+      ),
+      progress: json['progress'] is Map
+          ? TestProgressResponse.fromJson(
+              Map<String, dynamic>.from(json['progress'] as Map),
+            )
+          : null,
+      lastResult: json['last_result'] != null
+          ? Map<String, dynamic>.from(json['last_result'] as Map)
+          : null,
+      lastError: json['last_error'] ?? '',
+      elapsedMS: (json['elapsed_ms'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  bool get isActive => state == 'RUNNING' || state == 'PROCESSING';
+}
+
 class ServerStatus {
   final String satelliteName;
   final String testPhase;
@@ -14,6 +134,9 @@ class ServerStatus {
   final double cpuUsed;
   final bool isConnected;
   final bool isOperationRunning;
+  final String lockOwner;
+  final String activeOperation;
+  final RemoteUIState remote;
   final BootstrapData? bootstrapData;
 
   ServerStatus({
@@ -23,8 +146,37 @@ class ServerStatus {
     this.cpuUsed = 0.0,
     this.isConnected = false,
     this.isOperationRunning = false,
+    this.lockOwner = '',
+    this.activeOperation = '',
+    this.remote = const RemoteUIState(),
     this.bootstrapData,
   });
+
+  ServerStatus copyWith({
+    String? satelliteName,
+    String? testPhase,
+    double? memoryUsed,
+    double? cpuUsed,
+    bool? isConnected,
+    bool? isOperationRunning,
+    String? lockOwner,
+    String? activeOperation,
+    RemoteUIState? remote,
+    BootstrapData? bootstrapData,
+  }) {
+    return ServerStatus(
+      satelliteName: satelliteName ?? this.satelliteName,
+      testPhase: testPhase ?? this.testPhase,
+      memoryUsed: memoryUsed ?? this.memoryUsed,
+      cpuUsed: cpuUsed ?? this.cpuUsed,
+      isConnected: isConnected ?? this.isConnected,
+      isOperationRunning: isOperationRunning ?? this.isOperationRunning,
+      lockOwner: lockOwner ?? this.lockOwner,
+      activeOperation: activeOperation ?? this.activeOperation,
+      remote: remote ?? this.remote,
+      bootstrapData: bootstrapData ?? this.bootstrapData,
+    );
+  }
 
   factory ServerStatus.fromJson(
     Map<String, dynamic> json,
@@ -38,6 +190,9 @@ class ServerStatus {
       cpuUsed: (json['CPUUsed'] as num?)?.toDouble() ?? 0.0,
       isConnected: connected,
       isOperationRunning: json['IsOperationRunning'] == true,
+      lockOwner: json['LockOwner'] ?? '',
+      activeOperation: json['ActiveOperation'] ?? '',
+      remote: RemoteUIState.fromJson(json['Remote'] as Map<String, dynamic>?),
       bootstrapData: bootstrap,
     );
   }
@@ -2498,18 +2653,24 @@ class TestProgressResponse {
     return TestProgressResponse(
       testStatus:
           ((json['TestStatus'] ?? json['testStatus']) as List?)
-              ?.map((e) => TestStatus.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => TestStatus.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           [],
       progress: SingleTestProgress.fromJson(
-        (json['Progress'] ?? json['progress']) ?? {},
+        Map<String, dynamic>.from(
+          (json['Progress'] ?? json['progress']) as Map? ?? const {},
+        ),
       ),
       summary:
           ((json['Summary'] ?? json['summary']) as List?)
-              ?.map((e) => TestResult.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => TestResult.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           [],
-      ui: UserInteraction.fromJson((json['UI'] ?? json['ui']) ?? {}),
+      ui: UserInteraction.fromJson(
+        Map<String, dynamic>.from(
+          (json['UI'] ?? json['ui']) as Map? ?? const {},
+        ),
+      ),
       ok: (json['OK'] ?? json['ok']) == true,
       message: (json['Message'] ?? json['message'])?.toString() ?? '',
     );
@@ -2833,12 +2994,40 @@ class ServerService extends ChangeNotifier {
   ServerStatus _status = ServerStatus();
   bool _isReconnecting = false;
   String? _bootstrapError;
+  bool _isRemoteView = false;
 
   ServerStatus get status => _status;
   String? get bootstrapError => _bootstrapError;
+  bool get isRemoteView => _isRemoteView;
+  bool get isCoreConnected => _status.remote.connected;
+  bool get isRemoteOperationActive =>
+      (_status.isOperationRunning && _status.lockOwner == 'remote') ||
+      _status.remote.isActive;
+  int get remoteGraceRemainingSec => _status.remote.graceRemainingSec;
+  bool get showRemoteToggle =>
+      _status.remote.connected ||
+      isRemoteOperationActive ||
+      _status.remote.graceRemainingSec > 0;
 
-  ServerService() {
-    _connect();
+  void setRemoteView(bool value) {
+    if (_isRemoteView == value) return;
+    _isRemoteView = value;
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void updateStatusForTest(ServerStatus newStatus) {
+    _status = newStatus;
+    if (!showRemoteToggle && _isRemoteView) {
+      _isRemoteView = false;
+    }
+    notifyListeners();
+  }
+
+  ServerService({bool autoConnect = true}) {
+    if (autoConnect) {
+      _connect();
+    }
   }
 
   String _getWsUrl() {
@@ -2867,6 +3056,9 @@ class ServerService extends ChangeNotifier {
             true,
             bootstrap: _status.bootstrapData,
           );
+          if (!showRemoteToggle && _isRemoteView) {
+            _isRemoteView = false;
+          }
           notifyListeners();
         },
         onError: (error) {
@@ -2885,15 +3077,16 @@ class ServerService extends ChangeNotifier {
   }
 
   void _handleDisconnect() {
-    _status = ServerStatus(
-      satelliteName: _status.satelliteName,
-      testPhase: _status.testPhase,
-      memoryUsed: _status.memoryUsed,
-      cpuUsed: _status.cpuUsed,
+    _status = _status.copyWith(
       isConnected: false,
       isOperationRunning: false,
-      bootstrapData: _status.bootstrapData,
+      lockOwner: '',
+      activeOperation: '',
+      remote: const RemoteUIState(),
     );
+    if (!showRemoteToggle && _isRemoteView) {
+      _isRemoteView = false;
+    }
     notifyListeners();
     _reconnect();
   }
@@ -2925,15 +3118,7 @@ class ServerService extends ChangeNotifier {
       if (response.statusCode == 200) {
         try {
           final data = BootstrapData.fromJson(jsonDecode(response.body));
-          _status = ServerStatus(
-            satelliteName: _status.satelliteName,
-            testPhase: _status.testPhase,
-            memoryUsed: _status.memoryUsed,
-            cpuUsed: _status.cpuUsed,
-            isConnected: _status.isConnected,
-            isOperationRunning: _status.isOperationRunning,
-            bootstrapData: data,
-          );
+          _status = _status.copyWith(bootstrapData: data);
           notifyListeners();
           return data;
         } catch (e) {
@@ -3895,15 +4080,7 @@ class ServerService extends ChangeNotifier {
             plannerData: oldBootstrap.plannerData,
             plannerList: oldBootstrap.plannerList,
           );
-          _status = ServerStatus(
-            satelliteName: _status.satelliteName,
-            testPhase: _status.testPhase,
-            memoryUsed: _status.memoryUsed,
-            cpuUsed: _status.cpuUsed,
-            isConnected: _status.isConnected,
-            isOperationRunning: _status.isOperationRunning,
-            bootstrapData: newBootstrap,
-          );
+          _status = _status.copyWith(bootstrapData: newBootstrap);
           notifyListeners();
         }
       }

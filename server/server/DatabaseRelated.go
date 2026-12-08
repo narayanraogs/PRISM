@@ -87,6 +87,7 @@ func saveUplinkLossProfile(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, Ack{OK: false, Message: "Failed to save profile"})
 		return
 	}
+	NotifyRemoteCapabilitiesChanged("uplink_loss_profile_updated")
 	c.IndentedJSON(http.StatusOK, Ack{OK: true, Message: "Profile saved successfully"})
 }
 
@@ -101,6 +102,7 @@ func saveDownlinkLossProfile(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, Ack{OK: false, Message: "Failed to save profile"})
 		return
 	}
+	NotifyRemoteCapabilitiesChanged("downlink_loss_profile_updated")
 	c.IndentedJSON(http.StatusOK, Ack{OK: true, Message: "Profile saved successfully"})
 }
 
@@ -116,6 +118,8 @@ func selectTestPhase(c *gin.Context) {
 		return
 	}
 	utils.SetTestPhase(req.TestPhase)
+	NotifyRemoteCapabilitiesChanged("test_phase_changed")
+	NotifyServerStatusChanged()
 	c.IndentedJSON(http.StatusOK, Ack{OK: true, Message: "Test phase selected"})
 }
 
@@ -131,5 +135,7 @@ func addNewTestPhase(c *gin.Context) {
 		return
 	}
 	utils.SetTestPhase(req.NewPhase)
+	NotifyRemoteCapabilitiesChanged("test_phase_changed")
+	NotifyServerStatusChanged()
 	c.IndentedJSON(http.StatusOK, Ack{OK: true, Message: "New test phase added"})
 }

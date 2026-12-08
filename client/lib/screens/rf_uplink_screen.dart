@@ -791,7 +791,7 @@ class _RFUplinkFormState extends State<RFUplinkForm> {
           width: double.infinity,
           height: 56,
           child: ElevatedButton.icon(
-            onPressed: _selectedConfig == null
+            onPressed: (_selectedConfig == null || context.watch<ServerService>().isRemoteOperationActive)
                 ? null
                 : () {
                     String category = _expressUplink ? "Fast" : "Full";
@@ -979,7 +979,7 @@ class _RemoveLinkFormState extends State<RemoveLinkForm> {
           width: double.infinity,
           height: 56,
           child: ElevatedButton.icon(
-            onPressed: (_selectedConfig == null && !_removeAll)
+            onPressed: ((_selectedConfig == null && !_removeAll) || context.watch<ServerService>().isRemoteOperationActive)
                 ? null
                 : () {
                     final List<TestDescription> tests = [];
@@ -1288,7 +1288,7 @@ class _RoutePathFormState extends State<RoutePathForm> {
                     padding: const EdgeInsets.only(right: 8),
                     child: IconButton(
                       icon: const Icon(Icons.send_rounded),
-                      onPressed: () =>
+                      onPressed: context.watch<ServerService>().isRemoteOperationActive ? null : () =>
                           _setAttenuation(1, _attn1Controller.text),
                       tooltip: 'Set Attn 1',
                       color: theme.colorScheme.primary,
@@ -1314,7 +1314,7 @@ class _RoutePathFormState extends State<RoutePathForm> {
                     padding: const EdgeInsets.only(right: 8),
                     child: IconButton(
                       icon: const Icon(Icons.send_rounded),
-                      onPressed: () =>
+                      onPressed: context.watch<ServerService>().isRemoteOperationActive ? null : () =>
                           _setAttenuation(2, _attn2Controller.text),
                       tooltip: 'Set Attn 2',
                       color: theme.colorScheme.primary,
@@ -1334,9 +1334,10 @@ class _RoutePathFormState extends State<RoutePathForm> {
           height: 56,
           child: ElevatedButton.icon(
             onPressed:
-                (_selectedMnemonic == null &&
+                ((_selectedMnemonic == null &&
                     (!_isUserDefinedRoute ||
-                        _userMnemonicController.text.isEmpty))
+                        _userMnemonicController.text.isEmpty)) ||
+                        context.watch<ServerService>().isRemoteOperationActive)
                 ? null
                 : () async {
                     final serverService = Provider.of<ServerService>(

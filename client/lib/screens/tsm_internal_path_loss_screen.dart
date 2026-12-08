@@ -272,7 +272,7 @@ class _TSMInternalPathLossScreenState extends State<TSMInternalPathLossScreen> {
           color: _isPmReferenced ? Colors.green : Colors.orange,
           details: _buildFreqLossDetails(_pmEntry, theme),
           action: ElevatedButton.icon(
-            onPressed: () => _startMeasurement('PM'),
+            onPressed: context.watch<ServerService>().isRemoteOperationActive ? null : () => _startMeasurement('PM'),
             icon: Icon(
               _isPmReferenced ? Icons.check_circle : Icons.refresh,
               size: 16,
@@ -302,7 +302,7 @@ class _TSMInternalPathLossScreenState extends State<TSMInternalPathLossScreen> {
               : (_isPmReferenced ? Colors.blue : Colors.grey),
           details: _buildFreqLossDetails(_cableEntry, theme),
           action: ElevatedButton.icon(
-            onPressed: _isPmReferenced
+            onPressed: (_isPmReferenced && !context.watch<ServerService>().isRemoteOperationActive)
                 ? () => _startMeasurement('Cable Loss')
                 : null,
             icon: Icon(
@@ -592,7 +592,7 @@ class _TSMInternalPathLossScreenState extends State<TSMInternalPathLossScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: canMeasureTSM ? () => _startMeasurement('Path') : null,
+              onPressed: (canMeasureTSM && !context.watch<ServerService>().isRemoteOperationActive) ? () => _startMeasurement('Path') : null,
               icon: const Icon(Icons.play_arrow),
               label: const Text('Measure Internal Path'),
               style: ElevatedButton.styleFrom(

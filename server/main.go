@@ -34,6 +34,7 @@ var VersionString string = "Development"
 
 func main() {
 	fmt.Printf("Starting PRISM Server. Version: %s\n", VersionString)
+	utils.SetSoftwareVersion(VersionString)
 
 	ok := utils.ReadConfiguration(*cfgPath)
 	if !ok {

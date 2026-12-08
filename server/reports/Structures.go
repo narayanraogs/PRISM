@@ -36,6 +36,7 @@ type ReportHeader struct {
 }
 
 type Result struct {
+	Title  string `json:"Title,omitempty"`
 	Header []string
 	Data   [][]DataCell
 	Date   string
@@ -164,7 +165,12 @@ func (report *Report) SetScreenshots(images []Images) {
 }
 
 func (report *Report) SetResults(reportName string, header []string, data [][]DataCell, date ...string) {
+	report.SetResultsWithTitle(reportName, "", header, data, date...)
+}
+
+func (report *Report) SetResultsWithTitle(reportKey string, title string, header []string, data [][]DataCell, date ...string) {
 	var result Result
+	result.Title = title
 	result.Header = make([]string, 0)
 	result.Header = append(result.Header, header...)
 	result.Data = make([][]DataCell, 0)
@@ -176,7 +182,7 @@ func (report *Report) SetResults(reportName string, header []string, data [][]Da
 	if len(date) > 0 {
 		result.Date = date[0]
 	}
-	report.Results[reportName] = result
+	report.Results[reportKey] = result
 }
 
 func (report *Report) SetOrder(order []string) {
@@ -402,8 +408,12 @@ func (report *Report) GetResults() string {
 		if len(result.Header) == 0 || len(result.Data) == 0 {
 			continue
 		}
+		heading := reportName
+		if strings.TrimSpace(result.Title) != "" {
+			heading = result.Title
+		}
 		content.WriteString("#text(purple,14pt)[*")
-		content.WriteString(reportName)
+		content.WriteString(heading)
 		content.WriteString("*]\n")
 		if strings.TrimSpace(result.Date) != "" {
 			content.WriteString("#v(-4pt)\n")

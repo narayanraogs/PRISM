@@ -6,6 +6,7 @@ import 'package:prism_client/services/notification_service.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 import 'dart:ui';
+import 'package:prism_client/screens/remote_mirror_screen.dart';
 import 'package:prism_client/screens/test_progress_screen.dart';
 
 class NavigationItem {
@@ -196,15 +197,45 @@ class _MainLayoutState extends State<MainLayout> {
                       onDestinationSelected: widget.onDestinationSelected,
                     ),
                     Expanded(
-                      child: Container(
-                        color: Theme.of(context).colorScheme.surface,
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(24),
-                            bottomLeft: Radius.circular(24),
-                          ),
-                          child: widget.child,
-                        ),
+                      child: Consumer<ServerService>(
+                        builder: (context, server, _) {
+                          final showHeader = server.showRemoteToggle ||
+                              server.isRemoteOperationActive ||
+                              server.remoteGraceRemainingSec > 0;
+                          final showRemoteMirror =
+                              server.isRemoteView && server.showRemoteToggle;
+                          return Container(
+                            color: Theme.of(context).colorScheme.surface,
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.only(
+                                topLeft: Radius.circular(24),
+                                bottomLeft: Radius.circular(24),
+                              ),
+                              child: Column(
+                                children: [
+                                  if (showHeader)
+                                    _buildRemoteHeader(context, server),
+                                  if (server.remoteGraceRemainingSec > 0)
+                                    _buildGraceCountdownBanner(
+                                      server.remoteGraceRemainingSec,
+                                    )
+                                  else if (server.isRemoteOperationActive &&
+                                      !showRemoteMirror)
+                                    _buildRemoteActiveBanner(server),
+                                  Expanded(
+                                    child: IndexedStack(
+                                      index: showRemoteMirror ? 1 : 0,
+                                      children: [
+                                        widget.child,
+                                        const RemoteMirrorScreen(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -222,6 +253,10 @@ class _MainLayoutState extends State<MainLayout> {
                     notificationCount: notifications.unreadCount,
                     isOperationRunning: server.status.isOperationRunning,
                     onMonitorTap: () {
+                      if (server.isRemoteOperationActive) {
+                        server.setRemoteView(true);
+                        return;
+                      }
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => const TestProgressScreen(
@@ -269,6 +304,148 @@ class _MainLayoutState extends State<MainLayout> {
               child: _buildNotificationCenter(context),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRemoteHeader(BuildContext context, ServerService server) {
+    final theme = Theme.of(context);
+    final remote = server.status.remote;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: remote.connected ? Colors.green : Colors.orange,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            remote.connected
+                ? 'CORE Controller Connected${remote.clientIP.isNotEmpty ? " (${remote.clientIP})" : ""}'
+                : 'CORE Remote Session (${remote.state})',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+          ),
+          const Spacer(),
+          if (server.showRemoteToggle)
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildModeToggleChip(
+                    label: 'Local',
+                    selected: !server.isRemoteView,
+                    color: theme.colorScheme.primary,
+                    onTap: () => server.setRemoteView(false),
+                  ),
+                  const SizedBox(width: 4),
+                  _buildModeToggleChip(
+                    label: 'Remote',
+                    selected: server.isRemoteView,
+                    color: theme.colorScheme.primary,
+                    onTap: () => server.setRemoteView(true),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeToggleChip({
+    required String label,
+    required bool selected,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: selected ? Colors.white : Colors.grey.shade700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRemoteActiveBanner(ServerService server) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      color: Colors.orange.shade50,
+      child: Row(
+        children: [
+          Icon(Icons.lock_clock, color: Colors.orange.shade800, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Remote operation (CORE) in progress — local start and hardware controls are locked',
+              style: TextStyle(
+                color: Colors.orange.shade900,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => server.setRemoteView(true),
+            child: const Text('View Remote Mirror'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGraceCountdownBanner(int remainingSec) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      color: Colors.red.shade50,
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'CORE disconnected — auto-stopping in ${remainingSec}s unless reconnected',
+              style: TextStyle(
+                color: Colors.red.shade900,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
         ],
       ),
     );

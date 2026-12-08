@@ -319,7 +319,6 @@ func (udc *UpDownConverterMeasurement) GeneratePDF(name string, dates, times []s
 	}
 
 	order := make([]string, 0)
-	seen := make(map[string]bool)
 
 	for i := 0; i < len(filteredSessions); i++ {
 		result := filteredSessions[i].result
@@ -362,72 +361,79 @@ func (udc *UpDownConverterMeasurement) GeneratePDF(name string, dates, times []s
 			baseReportName = "LO Monitor Port - External LO Power Match"
 		}
 
-		reportName := baseReportName
+		if baseReportName == "" {
+			continue
+		}
 
-		if !seen[reportName] {
-			seen[reportName] = true
-			order = append(order, reportName)
+		reportKey := fmt.Sprintf("%s#%d", baseReportName, i)
+		order = append(order, reportKey)
+
+		screenshotCaption := baseReportName
+		if strings.TrimSpace(conductionDate) != "" {
+			screenshotCaption = fmt.Sprintf("%s (%s)", baseReportName, conductionDate)
 		}
 
 		switch result.TestCode {
 		case UCDCGainInternalCable, UCDCGainInternalRadiated, UCDCGainExternalCable, UCDCGainExternalRadiated:
 			table := result.GainResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCFreqMeas:
 			table := result.FrequencyResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCHarmonicMeas:
 			table := result.HarmonicResultValue.getResultTable()
 			for hIdx := 0; hIdx < len(result.HarmonicResultValue.HarmonicNo); hIdx++ {
 				if len(result.SpectrumDump) > hIdx {
-					report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[hIdx], Caption: fmt.Sprintf("%s - %d Harmonic", reportName, result.HarmonicResultValue.HarmonicNo[hIdx])})
+					report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[hIdx], Caption: fmt.Sprintf("%s - %d Harmonic", screenshotCaption, result.HarmonicResultValue.HarmonicNo[hIdx])})
 				}
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCSpuriousInBand, UCDCSpuriousOutBand:
 			table := result.SpuriousResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCLOLeakage, UCDCInputLeakage, UCDCOutputMonPower, UCDCInputMonPower:
 			table := result.PowerOrLeakageResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCLOMonPower:
 			table := result.PowerOrLeakageResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 
 			reportName2 := "LO Monitor Port - Frequency Measurement"
-			if !seen[reportName2] {
-				seen[reportName2] = true
-				order = append(order, reportName2)
+			reportKey2 := fmt.Sprintf("%s#%d", reportName2, i)
+			order = append(order, reportKey2)
+			screenshotCaption2 := reportName2
+			if strings.TrimSpace(conductionDate) != "" {
+				screenshotCaption2 = fmt.Sprintf("%s (%s)", reportName2, conductionDate)
 			}
 			table2 := result.FrequencyResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName2})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption2})
 			}
-			report.SetResults(reportName2, table2.Header, table2.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey2, reportName2, table2.Header, table2.Data, conductionDate)
 		case UCDCLOMonPhaseNoise:
 			table := result.PhaseNoiseResultValue.getResultTable()
 			if len(result.SpectrumDump) > 0 {
-				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: reportName})
+				report.Screenshots = append(report.Screenshots, reports.Images{FileData: result.SpectrumDump[0], Caption: screenshotCaption})
 			}
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		case UCDCExtLOPowerMatch:
 			table := result.PowerMatchingResultValue.getResultTable()
-			report.SetResults(reportName, table.Header, table.Data, conductionDate)
+			report.SetResultsWithTitle(reportKey, baseReportName, table.Header, table.Data, conductionDate)
 		}
 	}
 	report.SetOrder(order)

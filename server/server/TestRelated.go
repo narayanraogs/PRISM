@@ -40,8 +40,8 @@ func testProgress(c *gin.Context) {
 		return
 	}
 
-	if !TryLockOperation() {
-		// Register connection as a passive monitor since system is busy
+	if len(req.Tests) == 0 {
+		// Passive monitor registration
 		monitorMutex.Lock()
 		monitors[conn] = true
 		monitorMutex.Unlock()
@@ -52,15 +52,25 @@ func testProgress(c *gin.Context) {
 			monitorMutex.Unlock()
 		}()
 
-		logger.Log.Info("Local client registered as passive remote session monitor")
-		
-		// Keep the connection open and listen for disconnect
+		logger.Log.Info("Local client registered as passive session monitor")
+		if snap, ok := GetCoreRemoteProgressSnapshot(); ok {
+			_ = conn.WriteJSON(snap)
+		}
+
 		for {
 			_, _, err := conn.ReadMessage()
 			if err != nil {
 				return
 			}
 		}
+	}
+
+	if !TryLockLocalOperation("testProgress") {
+		_ = conn.WriteJSON(executeTest.TestProgressResponse{
+			OK:      false,
+			Message: LocalBusyMessage("System Busy"),
+		})
+		return
 	}
 	defer UnlockOperation()
 

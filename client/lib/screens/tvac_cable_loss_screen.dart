@@ -635,7 +635,7 @@ class _TVACCableLossScreenState extends State<TVACCableLossScreen> {
           icon: Icons.speed,
           color: _isPmReferenced ? Colors.green : Colors.orange,
           action: ElevatedButton.icon(
-            onPressed: _isMeasuring
+            onPressed: (_isMeasuring || context.watch<ServerService>().isRemoteOperationActive)
                 ? null
                 : () => _performAction('pmreference'),
             icon: _isMeasuring
@@ -930,7 +930,7 @@ class _TVACCableLossScreenState extends State<TVACCableLossScreen> {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: _isMeasuring || !_isPmReferenced
+                  onPressed: (_isMeasuring || !_isPmReferenced || context.watch<ServerService>().isRemoteOperationActive)
                       ? null
                       : () {
                           final isNewCable = !_cableSuggestions.contains(

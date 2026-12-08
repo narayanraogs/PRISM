@@ -16,6 +16,15 @@ type StepRunner struct {
 	chainErr     error
 }
 
+func (r *StepRunner) contextErr() error {
+	if r.Test != nil && r.Test.ctx != nil {
+		if promptErr := r.Test.ctx.GetPromptErr(); promptErr != nil {
+			return promptErr
+		}
+	}
+	return fmt.Errorf("user aborted")
+}
+
 func (r *StepRunner) Exec(fn func() utils.CommandResponse) utils.CommandResponse {
 	if r.execErr != nil {
 		return utils.CommandResponse{} // Don't execute if a previous Exec in this Run failed
@@ -23,7 +32,7 @@ func (r *StepRunner) Exec(fn func() utils.CommandResponse) utils.CommandResponse
 
 	select {
 	case <-r.Ctx.Done():
-		r.execErr = fmt.Errorf("user aborted")
+		r.execErr = r.contextErr()
 		return utils.CommandResponse{}
 	default:
 		resp := fn()
@@ -53,6 +62,10 @@ func (r *StepRunner) Run(desc string, success bool, fn func()) {
 
 	fn()
 
+	if r.execErr == nil && r.Ctx.Err() != nil {
+		r.execErr = r.contextErr()
+	}
+
 	if r.execErr != nil {
 		r.Test.failure(r.execErr.Error())
 		r.chainErr = r.execErr
@@ -77,7 +90,7 @@ func (r *StepRunner) Wait(seconds int) utils.CommandResponse {
 	for i := 0; i < seconds; i++ {
 		select {
 		case <-r.Ctx.Done():
-			r.execErr = fmt.Errorf("user aborted")
+			r.execErr = r.contextErr()
 			return utils.CommandResponse{}
 		default:
 			time.Sleep(1 * time.Second)

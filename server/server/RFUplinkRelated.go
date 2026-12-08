@@ -107,6 +107,22 @@ func setTSMRoute(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("setTSMRoute") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
+
 	var tsm driver.TSM
 	ok := tsm.LoadDevice(request.TSMSelected)
 	if !ok {
@@ -136,6 +152,22 @@ func setTSMAttn(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("setTSMAttn") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
+
 	var tsm driver.TSM
 	ok := tsm.LoadDevice(request.TSMSelected)
 	if !ok {

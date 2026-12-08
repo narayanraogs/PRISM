@@ -569,7 +569,7 @@ class _AttenuationScreenState extends State<AttenuationScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _isMeasuring ? _stopMeasurement : _startMeasurement,
+                onPressed: _isMeasuring ? _stopMeasurement : (context.watch<ServerService>().isRemoteOperationActive ? null : _startMeasurement),
                 icon: Icon(_isMeasuring ? Icons.stop : Icons.play_arrow),
                 label: Text(
                   _isMeasuring ? 'Abort Measurement' : 'Start Measurement',

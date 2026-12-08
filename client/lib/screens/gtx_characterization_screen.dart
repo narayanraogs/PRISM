@@ -546,7 +546,7 @@ class _GTxCharacterizationScreenState extends State<GTxCharacterizationScreen> {
                   width: 300,
                   height: 56,
                   child: ElevatedButton.icon(
-                    onPressed: () {
+                    onPressed: (!_isMeasuring && context.watch<ServerService>().isRemoteOperationActive) ? null : () {
                       if (_isMeasuring) {
                         _stopCharacterization();
                       } else {

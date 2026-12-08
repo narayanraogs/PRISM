@@ -489,7 +489,7 @@ class _TestScreenState extends State<TestScreen> {
                   ),
                   const SizedBox(width: 24),
                   ElevatedButton.icon(
-                    onPressed: _isStarting ? null : _startTest,
+                    onPressed: (_isStarting || context.watch<ServerService>().isRemoteOperationActive) ? null : _startTest,
                     icon: _isStarting
                         ? const SizedBox(
                             width: 18,
@@ -704,12 +704,14 @@ class _TestScreenState extends State<TestScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Test Executive Help',
-                  style: GoogleFonts.outfit(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
+                Expanded(
+                  child: Text(
+                    'Test Executive Help',
+                    style: GoogleFonts.outfit(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                 ),
                 IconButton(

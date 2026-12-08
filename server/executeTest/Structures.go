@@ -2,10 +2,12 @@ package executeTest
 
 import (
 	"context"
+	"fmt"
 	"prismServer/database"
 	"prismServer/driver"
 	"prismServer/reports"
 	"prismServer/utils"
+	"sync"
 	"time"
 )
 
@@ -51,6 +53,11 @@ type ExecutionContext struct {
 	UpdateChannel chan interface{}
 	TestIndex     int
 	Ctx           context.Context
+	Cancel        context.CancelFunc
+	RemoteMode    bool
+
+	promptMu  sync.Mutex
+	promptErr error
 }
 
 type Initializer struct {
@@ -61,6 +68,7 @@ type Initializer struct {
 	ReadRollback     bool
 	ConfigChanged    bool
 	RollbackRequired bool
+	RemoteMode       bool
 }
 
 type Tester interface {
@@ -116,7 +124,29 @@ type UserInteraction struct {
 	DefaultValue     string
 }
 
+func (ctx *ExecutionContext) recordPromptError(err error) {
+	ctx.promptMu.Lock()
+	if ctx.promptErr == nil {
+		ctx.promptErr = err
+	}
+	ctx.promptMu.Unlock()
+	if ctx.Cancel != nil {
+		ctx.Cancel()
+	}
+}
+
+func (ctx *ExecutionContext) GetPromptErr() error {
+	ctx.promptMu.Lock()
+	defer ctx.promptMu.Unlock()
+	return ctx.promptErr
+}
+
 func (ctx *ExecutionContext) AskForInput(prompt string, defaultValue string, timeout int) string {
+	if ctx.RemoteMode {
+		ctx.recordPromptError(fmt.Errorf("interactive input prompt not supported in remote mode: %s", prompt))
+		return "ABORTED"
+	}
+
 	ctx.Ui.Prompt = prompt
 	ctx.Ui.DefaultValue = defaultValue
 	ctx.Ui.TimeoutSecs = timeout
@@ -143,6 +173,11 @@ func (ctx *ExecutionContext) AskForInput(prompt string, defaultValue string, tim
 }
 
 func (ctx *ExecutionContext) AskForConfirmation(prompt string, timeout int) bool {
+	if ctx.RemoteMode {
+		ctx.recordPromptError(fmt.Errorf("interactive confirmation prompt not supported in remote mode: %s", prompt))
+		return false
+	}
+
 	ctx.Ui.Prompt = prompt
 	ctx.Ui.TimeoutSecs = timeout
 	ctx.Ui.UserInput = false

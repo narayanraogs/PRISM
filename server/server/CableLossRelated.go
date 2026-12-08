@@ -95,7 +95,7 @@ func measureCableLoss(c *gin.Context) {
 
 	if !TryLockOperation() {
 		conn.WriteJSON(tne.RTStatus{
-			Message:   "System Busy",
+			Message:   LocalBusyMessage("System Busy"),
 			Completed: true,
 			Success:   false,
 		})

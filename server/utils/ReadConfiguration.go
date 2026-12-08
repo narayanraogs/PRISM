@@ -46,23 +46,42 @@ type testRelated struct {
 	MasterFrameTimeSecs    int
 }
 
+type RemoteConfig struct {
+	Enabled            bool     `json:"enabled"`
+	AllowedIPs         []string `json:"allowed_ips"`
+	DisconnectGraceSec int      `json:"disconnect_grace_sec"`
+}
+
+func DefaultRemoteConfig() RemoteConfig {
+	return RemoteConfig{
+		Enabled:            true,
+		AllowedIPs:         []string{"127.0.0.1", "::1"},
+		DisconnectGraceSec: 30,
+	}
+}
+
 type mainConfiguration struct {
 	SatelliteName      string
 	UMACSSatelliteName string
+	SystemName         string `json:"system_name,omitempty"`
 	BaseFolder         string
 	Database           db
 	TMServer           scc
 	ProcedureServer    scc
 	TSM                tsm
 	TestRelated        testRelated
-	Simulator          simulator `json:"Simulator,omitempty"`
+	Simulator          simulator    `json:"Simulator,omitempty"`
+	Remote             RemoteConfig `json:"remote,omitempty"`
 }
 
-var Config mainConfiguration
+var Config = mainConfiguration{
+	Remote: DefaultRemoteConfig(),
+}
 
 func WriteConfig() {
 	Config = mainConfiguration{
 		SatelliteName: "Oceansat-3A",
+		SystemName:    "PRISM",
 		BaseFolder:    "~/prism",
 		Database: db{
 			DBPath:        "~/prism/db/prism.db",
@@ -93,6 +112,7 @@ func WriteConfig() {
 			ChipDopplerRate:        0.001461161387,
 			MasterFrameTimeSecs:    16,
 		},
+		Remote: DefaultRemoteConfig(),
 	}
 	data, err := json.MarshalIndent(Config, "", " ")
 	if err != nil {
@@ -118,16 +138,31 @@ func ReadConfiguration(path string) bool {
 		fmt.Println("Error is", err.Error())
 		return false
 	}
-	err = json.Unmarshal(data, &Config)
-	if err != nil {
+	if !ParseConfiguration(data) {
 		fmt.Println("Cannot read Configuration from", path)
-		fmt.Println("Error is", err.Error())
 		return false
 	}
 	Config.BaseFolder, _ = expandTilde(Config.BaseFolder)
 	Config.Database.DBPath, _ = expandTilde(Config.Database.DBPath)
 	Config.Database.ResultsDBPath, _ = expandTilde(Config.Database.ResultsDBPath)
 	fmt.Println("Configuration Read")
+	return true
+}
+
+// ParseConfiguration parses configuration JSON bytes while preserving Remote defaults for omitted fields.
+func ParseConfiguration(data []byte) bool {
+	cfg := mainConfiguration{
+		Remote: DefaultRemoteConfig(),
+	}
+	err := json.Unmarshal(data, &cfg)
+	if err != nil {
+		fmt.Println("Error is", err.Error())
+		return false
+	}
+	if cfg.Remote.DisconnectGraceSec < 0 {
+		cfg.Remote.DisconnectGraceSec = 0
+	}
+	Config = cfg
 	return true
 }
 

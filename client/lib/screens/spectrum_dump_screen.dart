@@ -442,7 +442,7 @@ class _SpectrumDumpScreenState extends State<SpectrumDumpScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _selectedInstrument != null
+                    onPressed: (_selectedInstrument != null && !context.watch<ServerService>().isRemoteOperationActive)
                         ? _executeSetSpectrum
                         : null,
                     icon: const Icon(Icons.settings_remote_rounded, size: 18),
@@ -458,7 +458,7 @@ class _SpectrumDumpScreenState extends State<SpectrumDumpScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _selectedInstrument != null
+                    onPressed: (_selectedInstrument != null && !context.watch<ServerService>().isRemoteOperationActive)
                         ? _executeReadFromSA
                         : null,
                     icon: const Icon(Icons.download_rounded, size: 18),
@@ -474,7 +474,7 @@ class _SpectrumDumpScreenState extends State<SpectrumDumpScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _selectedInstrument != null
+                    onPressed: (_selectedInstrument != null && !context.watch<ServerService>().isRemoteOperationActive)
                         ? _executeCaptureTrace
                         : null,
                     icon: const Icon(Icons.shutter_speed_rounded, size: 18),
@@ -494,7 +494,7 @@ class _SpectrumDumpScreenState extends State<SpectrumDumpScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: (_selectedMode != null && _selectedInstrument != null)
+              onPressed: (_selectedMode != null && _selectedInstrument != null && !context.watch<ServerService>().isRemoteOperationActive)
                   ? _executeCapture
                   : null,
               icon: Icon(

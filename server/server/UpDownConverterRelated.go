@@ -79,7 +79,7 @@ func upDownConverterMeasurement(c *gin.Context) {
 
 	if !TryLockOperation() {
 		conn.WriteJSON(tne.RTStatus{
-			Message:   "System Busy",
+			Message:   LocalBusyMessage("System Busy"),
 			Completed: true,
 			Error:     true,
 			Success:   false,

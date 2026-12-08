@@ -2,8 +2,10 @@ package resultsDB
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"prismServer/executeTest/results"
@@ -190,4 +192,39 @@ func RegenerateReport(date string, time string) (string, error) {
 func GetOfflineTestPhases() ([]string, error) {
 	ctx := context.Background()
 	return dbObject.getOfflineTestPhases(ctx)
+}
+
+func GetLatestResult() (Result, error) {
+	if dbObject == nil {
+		return Result{}, errors.New("results database not initialized")
+	}
+	return dbObject.getLatestResult(context.Background())
+}
+
+func GetLatestResultForTest(configName, testType, testCategory string) (Result, error) {
+	if dbObject == nil {
+		return Result{}, errors.New("results database not initialized")
+	}
+	args := getLatestResultForTestParams{
+		ConfigName:   configName,
+		TestType:     testType,
+		TestCategory: sql.NullString{String: testCategory, Valid: true},
+		Column4:      testCategory,
+	}
+	return dbObject.getLatestResultForTest(context.Background(), args)
+}
+
+func GetResultByID(testID int64) (Result, error) {
+	if dbObject == nil {
+		return Result{}, errors.New("results database not initialized")
+	}
+	return dbObject.getResultByID(context.Background(), testID)
+}
+
+func ParseResultReport(res Result) (reports.Report, error) {
+	var reportData reports.Report
+	if err := json.Unmarshal([]byte(res.Report), &reportData); err != nil {
+		return reports.Report{}, err
+	}
+	return reportData, nil
 }

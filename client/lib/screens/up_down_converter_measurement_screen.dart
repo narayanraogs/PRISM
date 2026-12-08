@@ -2242,7 +2242,7 @@ class _UpDownConverterScreenState extends State<UpDownConverterScreen> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: _isMeasuring ? _abortBatch : _runBatch,
+                      onPressed: _isMeasuring ? _abortBatch : (context.watch<ServerService>().isRemoteOperationActive ? null : _runBatch),
                       icon: Icon(
                         _isMeasuring
                             ? Icons.stop_circle_outlined

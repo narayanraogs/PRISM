@@ -2,11 +2,30 @@ package server
 
 import (
 	"prismServer/database"
+	"prismServer/executeTest"
+	"prismServer/remote"
 	"prismServer/reports"
 	"prismServer/resultsDB"
 	"prismServer/tne"
 	"prismServer/utilities"
 )
+
+type RemoteUIState struct {
+	Connected          bool                              `json:"connected"`
+	ClientIP           string                            `json:"client_ip"`
+	State              string                            `json:"state"`
+	ActiveAction       string                            `json:"active_action"`
+	SessionID          string                            `json:"session_id"`
+	TestID             int64                             `json:"test_id"`
+	Phase              string                            `json:"phase"`
+	DisconnectGraceSec int                               `json:"disconnect_grace_sec"`
+	GraceRemainingSec  int                               `json:"grace_remaining_sec"`
+	StagedParams       remote.StagedParams               `json:"staged_params"`
+	Progress           *executeTest.TestProgressResponse `json:"progress,omitempty"`
+	LastResult         map[string]any                    `json:"last_result,omitempty"`
+	LastError          string                            `json:"last_error"`
+	ElapsedMS          int64                             `json:"elapsed_ms"`
+}
 
 type ServerStatus struct {
 	SatelliteName      string
@@ -14,6 +33,9 @@ type ServerStatus struct {
 	MemoryUsed         float64
 	CPUUsed            float64
 	IsOperationRunning bool
+	LockOwner          string
+	ActiveOperation    string
+	Remote             RemoteUIState
 }
 
 type BootstrapData struct {

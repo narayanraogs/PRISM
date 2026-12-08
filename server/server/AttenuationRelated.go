@@ -72,7 +72,7 @@ func measureAttn(c *gin.Context) {
 
 	if !TryLockOperation() {
 		conn.WriteJSON(tne.AttnMeasurementStatus{
-			Message:   "System Busy",
+			Message:   LocalBusyMessage("System Busy"),
 			Error:     true,
 			Completed: true,
 		})

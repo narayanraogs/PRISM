@@ -33,6 +33,8 @@ type Orchestrator struct {
 	Progress       TestProgressResponse
 	CommChannel    chan TestProgressResponse
 	InputChannel   chan string
+	RemoteMode     bool
+	LastError      string
 	ctx            context.Context
 	cancel         context.CancelFunc
 }
@@ -104,11 +106,14 @@ func (o *Orchestrator) RunTests() {
 		init.ReadRollback = readRollback
 		init.ConfigChanged = configChanged
 		init.RollbackRequired = rollbackRequired
+		init.RemoteMode = o.RemoteMode
 
 		engine := NewTestExecutor(init, o.Parameters, o.InputChannel, updateChannel)
 		if engine == nil {
 			logger.Log.Error("Orchestrator Failed to Initialize Test Engine", "index", i, "testType", o.TestTypes[i])
+			o.LastError = fmt.Sprintf("failed to initialize test engine for %s", o.TestTypes[i])
 			o.Progress.TestStatus[i].TestStatus = "Failure"
+			o.Progress.Progress.ErrorMessage = o.LastError
 			o.CommChannel <- o.Progress
 			continue
 		}
@@ -116,7 +121,9 @@ func (o *Orchestrator) RunTests() {
 			engine.setRollbackDetails(details)
 		}
 
+		updatesDone := make(chan struct{})
 		go func() {
+			defer close(updatesDone)
 			for in := range updateChannel {
 				switch v := in.(type) {
 				case SingleTestProgress:
@@ -131,9 +138,10 @@ func (o *Orchestrator) RunTests() {
 		}()
 
 		err := engine.Execute(o.ctx)
-		time.Sleep(1 * time.Second)
+		<-updatesDone
 		if err != nil {
 			logger.Log.Error("Orchestrator Test Failed", "index", i, "testType", o.TestTypes[i], "error", err.Error())
+			o.LastError = err.Error()
 			o.Progress.TestStatus[i].TestStatus = "Failure"
 		} else {
 			logger.Log.Info("Orchestrator Test Completed Successfully", "index", i, "testType", o.TestTypes[i])
@@ -146,6 +154,9 @@ func (o *Orchestrator) RunTests() {
 
 		if o.ctx.Err() != nil {
 			logger.Log.Warn("Orchestrator Sequence Aborted by User")
+			if o.LastError == "" {
+				o.LastError = "aborted"
+			}
 			for j := i + 1; j < len(o.TestTypes); j++ {
 				o.Progress.TestStatus[j].TestStatus = "Aborted"
 			}
@@ -153,6 +164,8 @@ func (o *Orchestrator) RunTests() {
 			break
 		}
 
-		time.Sleep(1 * time.Second)
+		if !o.RemoteMode {
+			time.Sleep(1 * time.Second)
+		}
 	}
 }

@@ -686,7 +686,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _isStarting ? null : _startSchedule,
+                onPressed: (_isStarting || context.watch<ServerService>().isRemoteOperationActive) ? null : _startSchedule,
                 icon: _isStarting
                     ? const SizedBox(
                         width: 18,

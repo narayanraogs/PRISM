@@ -105,6 +105,30 @@ func runOrchestratorAsync(configs, testTypes, testCategories, remarks []string, 
 	}()
 }
 
+func tryAcquireLegacyRemoteLock(c *gin.Context, actionName string) bool {
+	if IsLockedByRemote() {
+		c.IndentedJSON(http.StatusConflict, gin.H{
+			"code":   "REMOTE_OPERATION_ACTIVE",
+			"Status": false,
+			"Msg":    "Remote operation (CORE) in progress",
+		})
+		return false
+	}
+	if !TryLockLocalOperation("legacy:" + actionName) {
+		if IsLockedByRemote() {
+			c.IndentedJSON(http.StatusConflict, gin.H{
+				"code":   "REMOTE_OPERATION_ACTIVE",
+				"Status": false,
+				"Msg":    "Remote operation (CORE) in progress",
+			})
+			return false
+		}
+		c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		return false
+	}
+	return true
+}
+
 func remoteAction(c *gin.Context) {
 	var req remote.ActionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -140,8 +164,7 @@ func remoteAction(c *gin.Context) {
 			testCategory = "Full-Doppler"
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 
@@ -161,8 +184,7 @@ func remoteAction(c *gin.Context) {
 			return
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 
@@ -193,8 +215,7 @@ func remoteAction(c *gin.Context) {
 			}
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 
@@ -215,8 +236,7 @@ func remoteAction(c *gin.Context) {
 			return
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 		defer UnlockOperation()
@@ -246,8 +266,7 @@ func remoteAction(c *gin.Context) {
 			return
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 		defer UnlockOperation()
@@ -267,8 +286,7 @@ func remoteAction(c *gin.Context) {
 			return
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 		defer UnlockOperation()
@@ -293,8 +311,7 @@ func remoteAction(c *gin.Context) {
 			return
 		}
 
-		if !TryLockOperation() {
-			c.IndentedJSON(http.StatusOK, remote.Acknowledgement{Status: false, Msg: "System busy with another active session"})
+		if !tryAcquireLegacyRemoteLock(c, req.Type) {
 			return
 		}
 		defer UnlockOperation()

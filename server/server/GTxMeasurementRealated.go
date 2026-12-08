@@ -25,7 +25,7 @@ func conductGTxTne(c *gin.Context) {
 	}
 	if !TryLockOperation() {
 		conn.WriteJSON(tne.RTStatus{
-			Message:   "System Busy",
+			Message:   LocalBusyMessage("System Busy"),
 			Error:     true,
 			Completed: true,
 			Success:   false,

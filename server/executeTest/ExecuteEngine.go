@@ -44,6 +44,7 @@ func NewTestExecutor(init Initializer, params map[string]interface{}, input chan
 	ctx.Progress.Configuration = init.ConfigName
 	ctx.Ui = &UserInteraction{}
 	ctx.Ctx = context.Background()
+	ctx.RemoteMode = init.RemoteMode
 	e.context = &ctx
 	e.test.Initialize(init, e.context)
 	err := e.test.SetParameters(params)
@@ -63,7 +64,10 @@ func (e *Engine) setRollbackDetails(details map[string]utils.CommandResponse) {
 }
 
 func (e *Engine) Execute(ctx context.Context) error {
-	e.context.Ctx = ctx
+	testCtx, cancel := context.WithCancel(ctx)
+	e.context.Ctx = testCtx
+	e.context.Cancel = cancel
+	defer cancel()
 	defer close(e.context.UpdateChannel)
 	defer e.executeRollbacks()
 
@@ -82,7 +86,7 @@ func (e *Engine) Execute(ctx context.Context) error {
 	logger.Log.Info("Test Phase Completed: DBValidate", "testName", e.context.Progress.TestName)
 
 	logger.Log.Info("Test Phase Started: InstrumentConnection", "testName", e.context.Progress.TestName)
-	err = e.checkInstrumentConnection(ctx)
+	err = e.checkInstrumentConnection(testCtx)
 	if err != nil {
 		e.context.Progress.ErrorMessage = err.Error()
 		e.context.UpdateChannel <- *e.context.Progress
@@ -92,7 +96,7 @@ func (e *Engine) Execute(ctx context.Context) error {
 	logger.Log.Info("Test Phase Completed: InstrumentConnection", "testName", e.context.Progress.TestName)
 
 	logger.Log.Info("Test Phase Started: PreTestTM", "testName", e.context.Progress.TestName)
-	err = e.getPreTestTM(ctx)
+	err = e.getPreTestTM(testCtx)
 	if err != nil {
 		e.context.Progress.ErrorMessage = err.Error()
 		e.context.UpdateChannel <- *e.context.Progress
@@ -110,7 +114,10 @@ func (e *Engine) Execute(ctx context.Context) error {
 	}
 	e.context.UpdateChannel <- *e.context.Progress
 
-	err = e.test.Measure(ctx)
+	err = e.test.Measure(testCtx)
+	if promptErr := e.context.GetPromptErr(); promptErr != nil {
+		err = promptErr
+	}
 	if err != nil {
 		logger.Log.Error("Test Phase Failed: Measurement", "testName", e.context.Progress.TestName, "error", err.Error(), "progress", e.context.Progress)
 		e.context.Progress.ErrorMessage = err.Error()
@@ -135,13 +142,15 @@ func (e *Engine) Execute(ctx context.Context) error {
 			e.context.UpdateChannel <- sts
 		}
 
-		e.context.AskForConfirmation("Press Continue to Rollback/Go to Next test", 0)
+		if !e.context.RemoteMode {
+			e.context.AskForConfirmation("Press Continue to Rollback/Go to Next test", 0)
+		}
 		return err
 	}
 	logger.Log.Info("Test Phase Completed: Measurement", "testName", e.context.Progress.TestName, "progress", e.context.Progress)
 
 	logger.Log.Info("Test Phase Started: PostTestTM", "testName", e.context.Progress.TestName)
-	err = e.getPostTestTM(ctx)
+	err = e.getPostTestTM(testCtx)
 	if err != nil {
 		logger.Log.Error("Test Phase Failed: PostTestTM", "testName", e.context.Progress.TestName, "error", err.Error())
 		e.context.Progress.ErrorMessage = err.Error()
@@ -154,6 +163,11 @@ func (e *Engine) Execute(ctx context.Context) error {
 	results, err := e.test.GenerateReport()
 	if err != nil {
 		logger.Log.Error("Test Phase Failed: GenerateReport", "testName", e.context.Progress.TestName, "error", err.Error())
+		if e.context.RemoteMode {
+			e.context.Progress.ErrorMessage = err.Error()
+			e.context.UpdateChannel <- *e.context.Progress
+			return err
+		}
 	} else {
 		logger.Log.Info("Test Phase Completed: GenerateReport", "testName", e.context.Progress.TestName, "reportsGenerated", len(results))
 		var sts TestResult
@@ -231,6 +245,10 @@ TMSubscriptionLoop:
 	for slices.Contains(values, "") {
 		index := slices.Index(values, "")
 		param := mnemonics[index]
+
+		if e.context.RemoteMode {
+			return fmt.Errorf("auto TM fetch failed for %s in remote mode", param)
+		}
 
 		logger.Log.Warn("Auto Fetch Failed, requesting manual input", "testName", e.context.Progress.TestName, "parameter", param)
 		e.context.Ui.Prompt = "Auto Fetch failed for " + param + ". Please enter value manually"

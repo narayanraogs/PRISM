@@ -22,6 +22,22 @@ func setSpectrum(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("setSpectrum") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
+
 	var dev driver.SA
 
 	ok := dev.LoadDevice(req.SA)
@@ -100,6 +116,21 @@ func dumpSpectrun(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("dumpSpectrum") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
 
 	var dev driver.SA
 	ok := dev.LoadDevice(req.SA)
@@ -124,6 +155,21 @@ func dumpTrace(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("dumpTrace") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
 
 	var dev driver.SA
 	ok := dev.LoadDevice(req.SA)
@@ -215,6 +261,21 @@ func dumpScreenshot(c *gin.Context) {
 		c.IndentedJSON(http.StatusOK, ack)
 		return
 	}
+	if IsLockedByRemote() {
+		writeRemoteBusyHTTP(c)
+		return
+	}
+	if !TryLockLocalOperation("dumpScreenshot") {
+		if IsLockedByRemote() {
+			writeRemoteBusyHTTP(c)
+			return
+		}
+		ack.OK = false
+		ack.Message = "System Busy"
+		c.IndentedJSON(http.StatusOK, ack)
+		return
+	}
+	defer UnlockOperation()
 
 	var dev driver.VSA
 	ok := dev.LoadDevice(req.VSA)

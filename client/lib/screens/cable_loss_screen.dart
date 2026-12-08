@@ -811,7 +811,7 @@ class _CableLossScreenState extends State<CableLossScreen> {
           icon: Icons.speed,
           color: _isPmReferenced ? Colors.green : Colors.orange,
           action: ElevatedButton.icon(
-            onPressed: _isMeasuring
+            onPressed: (_isMeasuring || context.watch<ServerService>().isRemoteOperationActive)
                 ? null
                 : () => _performAction('pmreference'),
             icon: const Icon(Icons.refresh, size: 16),
@@ -1042,7 +1042,7 @@ class _CableLossScreenState extends State<CableLossScreen> {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: _isMeasuring || !_isPmReferenced
+                  onPressed: (_isMeasuring || !_isPmReferenced || context.watch<ServerService>().isRemoteOperationActive)
                       ? null
                       : () => _performAction('measure'),
                   icon: const Icon(Icons.play_arrow),

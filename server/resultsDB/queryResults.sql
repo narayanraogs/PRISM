@@ -122,6 +122,19 @@ Order by "TestID" Desc;
 Select * FROM "Results"
 WHERE "Date" = ? AND "Time" = ?;
 
+-- name: getLatestResult :one
+Select * FROM "Results"
+Order by "TestID" Desc Limit 1;
+
+-- name: getLatestResultForTest :one
+Select * FROM "Results"
+WHERE "ConfigName" = ? AND "TestType" = ? AND ("TestCategory" = ? OR ("TestCategory" IS NULL AND ? = ''))
+Order by "TestID" Desc Limit 1;
+
+-- name: getResultByID :one
+Select * FROM "Results"
+WHERE "TestID" = ?;
+
 -- name: updateResult :exec
 UPDATE "Results"
 SET "Report" = ?, "FilePath" = ?

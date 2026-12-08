@@ -40,6 +40,25 @@ func SetTestPhase(value string) {
 	g.StringMap.Store("CurrentTestPhase", value)
 }
 
+func SetSoftwareVersion(value string) {
+	g.StringMap.Store("SoftwareVersion", value)
+}
+
+func GetSoftwareVersion() string {
+	v, ok := g.StringMap.Load("SoftwareVersion")
+	if !ok || v.(string) == "" {
+		return "Development"
+	}
+	return v.(string)
+}
+
+func GetSystemName() string {
+	if Config.SystemName != "" {
+		return Config.SystemName
+	}
+	return "PRISM"
+}
+
 func GetTestResultDirectory() string {
 	dir := filepath.Join(Config.BaseFolder, "results", "test", GetTestPhase())
 	_ = os.MkdirAll(dir, 0755)

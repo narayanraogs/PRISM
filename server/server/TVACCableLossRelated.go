@@ -111,7 +111,7 @@ func measureTVACCableLoss(c *gin.Context) {
 
 	if !TryLockOperation() {
 		conn.WriteJSON(utilities.MeasurementStatus{
-			Message: "System Busy",
+			Message: LocalBusyMessage("System Busy"),
 			Error:   true,
 		})
 		return

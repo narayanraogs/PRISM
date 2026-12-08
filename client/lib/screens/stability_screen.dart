@@ -765,7 +765,7 @@ class _StabilityScreenState extends State<StabilityScreen> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: _selectedParameters.isEmpty ? null : _startStability,
+            onPressed: (_selectedParameters.isEmpty || context.watch<ServerService>().isRemoteOperationActive) ? null : _startStability,
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('START STABILITY MONITORING'),
             style: ElevatedButton.styleFrom(

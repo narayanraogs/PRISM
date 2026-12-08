@@ -71,7 +71,9 @@ func GetRouter() *gin.Engine {
 	//PlannerState
 	r.POST("/savePlannerData", savePlannerData)
 	r.POST("/loadPlannerData", loadPlannerData)
-	//Remote
+	//CORE Remote WebSocket Protocol v1.0
+	r.GET("/ws/remote", coreRemoteWS)
+	//Legacy Remote HTTP
 	r.POST("/info", info)
 	r.POST("/getter", remoteGetter)
 	r.POST("/setter", remoteSetter)

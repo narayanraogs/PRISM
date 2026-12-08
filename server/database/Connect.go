@@ -12,6 +12,10 @@ import (
 var dbObject *Queries
 var db *sql.DB
 
+func IsConnected() bool {
+	return dbObject != nil
+}
+
 func Connect(path string) bool {
 	if !checkIfDatabaseExists(path) {
 		return false
@@ -33,6 +37,9 @@ func checkIfDatabaseExists(path string) bool {
 }
 
 func GetSelectedTestPhase() (string, bool) {
+	if dbObject == nil {
+		return "", false
+	}
 	ctx := context.Background()
 	tp, err := dbObject.getSelectedTestPhase(ctx)
 	if err != nil {
