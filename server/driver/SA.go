@@ -43,6 +43,12 @@ func (sa *SA) LoadDevice(name string) bool {
 		cmds := sa.device.loadCommands()
 		loaded = lan && cmds
 	}
+	if strings.EqualFold("FSW43", sa.deviceMake) {
+		sa.device = &fsw43{}
+		lan := sa.device.loadLANDetails(name)
+		cmds := sa.device.loadCommands()
+		loaded = lan && cmds
+	}
 	return loaded
 }
 
